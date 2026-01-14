@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>사회 인식 설문</title>
+<style>
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  max-width: 720px;
+  margin: 40px auto;
+  padding: 0 16px;
+  background: #f7f7f7;
+}
+h1,h2,h3 { text-align:center; }
+button {
+  padding: 12px 20px;
+  margin: 8px;
+  border: none;
+  border-radius: 8px;
+  background: #222;
+  color: #fff;
+  cursor: pointer;
+}
+button:hover { background:#444; }
+button:disabled { background:#999; cursor:default; }
+select, textarea {
+  width: 100%;
+  padding: 10px;
+  border-radius: 6px;
+  margin-top: 8px;
+}
+.hidden { display:none; }
+.card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  margin-top: 24px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+.badge {
+  display:inline-block;
+  padding:6px 14px;
+  border-radius:20px;
+  background:#222;
+  color:#fff;
+  font-size:14px;
+}
+.score-bar {
+  background:#ddd;
+  border-radius:10px;
+  height:14px;
+  overflow:hidden;
+  margin:16px 0;
+}
+.score-fill {
+  height:100%;
+  background:#222;
+}
+.lesson {
+  margin-top:20px;
+  padding:16px;
+  background:#f1f1f1;
+  border-radius:12px;
+  text-align:center;
+}
+footer {
+  font-size:12px;
+  color:#777;
+  text-align:center;
+  margin-top:40px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>사회 인식 설문</h1>
+
+<div id="start">
+  <p style="text-align:center;">
+    본 설문은 사회적 인식의 경향을 탐구하기 위한 참고용 설문입니다.
+  </p>
+  <p style="text-align:center;">성별을 선택해주세요</p>
+  <select id="gender">
+    <option value="">선택</option>
+    <option value="male">남성</option>
+    <option value="female">여성</option>
+    <option value="none">응답 안 함</option>
+  </select>
+  <div style="text-align:center;">
+    <button onclick="startSurvey()">설문 시작</button>
+  </div>
+</div>
+
+<div id="survey" class="hidden">
+  <h2 id="question"></h2>
+  <div style="text-align:center;">
+    <button onclick="answer('A')">그렇다</button>
+    <button onclick="answer('B')">모르겠다</button>
+    <button onclick="answer('C')">아니다</button>
+  </div>
+</div>
+
+<div id="result" class="hidden"></div>
+
+<footer>
+  본 설문은 학습 및 인식 탐구 목적이며, 저장되는 데이터는 개인 기기 내에만 보관됩니다.
+</footer>
+
+<script>
+// ---------------- 질문 데이터 ----------------
+const questions = [
+{
+  text: "남성의 외모는 사회적 평가와 대우에 영향을 미친다",
+  score:{A:2,B:1,C:0},
+  explain:{
+    male:{
+      A:"최근 채용, 연애, 미디어 영역에서 남성 외모에 대한 평가가 증가하고 있다는 분석이 있습니다.",
+      B:"외모의 영향은 분야와 상황에 따라 다르게 체감될 수 있습니다.",
+      C:"외모보다는 개인의 능력과 태도가 더 중요하다고 느낄 수 있습니다."
+    },
+    female:{
+      A:"외모 평가가 특정 성별만의 문제가 아니라 확장되고 있음을 인식하는 경우입니다.",
+      B:"외모 영향에 대해 판단을 유보하는 시각입니다.",
+      C:"외모보다는 다른 요소가 더 중요하다고 보는 관점입니다."
+    },
+    none:{
+      A:"외모 기준이 사회 전반에 존재한다고 인식하는 관점입니다.",
+      B:"명확한 판단을 보류하는 중립적 태도입니다.",
+      C:"외모 영향이 제한적이라고 보는 시각입니다."
+    }
+  }
+},
+{
+  text: "남성은 직업이나 경제력으로 평가받는 경우가 많다",
+  score:{A:2,B:1,C:0},
+  explain:{
+    male:{
+      A:"생계 책임에 대한 기대가 여전히 남성에게 강하게 작용한다는 연구가 있습니다.",
+      B:"상황에 따라 체감이 달라질 수 있습니다.",
+      C:"개인의 선택이 더 중요하다고 느낄 수 있습니다."
+    },
+    female:{
+      A:"전통적 성역할이 여전히 작동한다고 보는 시각입니다.",
+      B:"경제력 평가의 영향이 혼합적이라고 보는 관점입니다.",
+      C:"성별보다는 개인 역량이 중요하다고 보는 시각입니다."
+    },
+    none:{
+      A:"경제적 기준이 사회 전반에 작동한다고 보는 관점입니다.",
+      B:"중립적 판단입니다.",
+      C:"경제력 평가는 과장되었다고 보는 시각입니다."
+    }
+  }
+},
+{
+  text: "남성이 감정을 표현하면 부정적으로 인식되는 경우가 있다",
+  score:{A:2,B:1,C:0},
+  explain:{
+    male:{
+      A:"감정 억제를 남성성으로 요구받았다는 경험 보고가 존재합니다.",
+      B:"환경에 따라 다르게 느낄 수 있습니다.",
+      C:"감정 표현이 크게 문제 되지 않았다고 느낄 수 있습니다."
+    },
+    female:{
+      A:"남성에게 감정 표현을 제한하는 문화가 존재한다고 보는 시각입니다.",
+      B:"일부 상황에만 해당한다고 보는 관점입니다.",
+      C:"감정 표현에 대한 제약이 크지 않다고 인식할 수 있습니다."
+    },
+    none:{
+      A:"성별 고정관념의 영향으로 해석하는 관점입니다.",
+      B:"중립적 태도입니다.",
+      C:"사회 변화로 완화되었다고 보는 시각입니다."
+    }
+  }
+},
+{
+  text: "군 복무나 사회적 의무가 남성에게 더 많이 요구된다",
+  score:{A:2,B:1,C:0},
+  explain:{
+    male:{
+      A:"법적·제도적 의무 차이를 체감하는 경우입니다.",
+      B:"의무의 의미를 복합적으로 인식하는 관점입니다.",
+      C:"의무 차이가 불공정하지 않다고 느낄 수 있습니다."
+    },
+    female:{
+      A:"제도적 차별 요소로 인식하는 시각입니다.",
+      B:"제도의 필요성과 문제를 동시에 고려하는 관점입니다.",
+      C:"현 제도가 불가피하다고 보는 시각입니다."
+    },
+    none:{
+      A:"제도 차이를 구조 문제로 인식합니다.",
+      B:"중립적 태도입니다.",
+      C:"개선 필요성이 낮다고 보는 관점입니다."
+    }
+  }
+},
+{
+  text: "연애 관계에서 남성이 먼저 주도해야 한다는 기대가 있다",
+  score:{A:2,B:1,C:0},
+  explain:{
+    male:{
+      A:"연애 비용·주도성 부담을 체감하는 경우입니다.",
+      B:"관계에 따라 다르다고 보는 관점입니다.",
+      C:"연애 방식이 많이 바뀌었다고 느낄 수 있습니다."
+    },
+    female:{
+      A:"연애 규범이 여전히 작동한다고 보는 시각입니다.",
+      B:"세대·개인 차이를 고려하는 관점입니다.",
+      C:"연애 주도성의 성별 구분이 약해졌다고 보는 시각입니다."
+    },
+    none:{
+      A:"사회적 관습의 영향으로 해석합니다.",
+      B:"중립적 인식입니다.",
+      C:"관습이 거의 사라졌다고 보는 시각입니다."
+    }
+  }
+},
+{
+  text: "남성에게는 결혼 적령기에 대한 압박이 존재한다",
+  score:{A:2,B:1,C:0},
+  explain:{
+    male:{
+      A:"경제력·안정성 기준과 함께 압박을 느낄 수 있습니다.",
+      B:"개인 환경에 따라 다르게 느낄 수 있습니다.",
+      C:"결혼 압박이 크지 않다고 느낄 수 있습니다."
+    },
+    female:{
+      A:"남성도 결혼 시기에 대한 기대를 받는다고 인식하는 경우입니다.",
+      B:"성별 간 압박 차이를 고려하는 관점입니다.",
+      C:"결혼 압박은 주로 여성 문제라고 인식할 수 있습니다."
+    },
+    none:{
+      A:"결혼 규범의 영향으로 해석합니다.",
+      B:"중립적 판단입니다.",
+      C:"개인 선택의 영역으로 봅니다."
+    }
+  }
+},
+{
+  text: "남성의 실패는 더 개인 책임으로 간주되는 경향이 있다",
+  score:{A:2,B:1,C:0},
+  explain:{
+    male:{
+      A:"실패에 대한 사회적 관용이 낮다고 느낄 수 있습니다.",
+      B:"상황에 따라 다르다고 보는 관점입니다.",
+      C:"실패 책임은 개인에게 있다고 느낄 수 있습니다."
+    },
+    female:{
+      A:"성별에 따른 기대 차이로 해석하는 관점입니다.",
+      B:"혼합적 인식입니다.",
+      C:"성별 차이는 크지 않다고 보는 시각입니다."
+    },
+    none:{
+      A:"성공·실패 서사의 구조 문제로 인식합니다.",
+      B:"중립적 태도입니다.",
+      C:"개인 책임이 우선이라고 봅니다."
+    }
+  }
+},
+{
+  text: "사회는 남성을 잠재적 가해자로 인식하는 경향이 있다",
+  score:{A:2,B:1,C:0},
+  explain:{
+    male:{
+      A:"일상에서 의심의 시선을 경험했다고 느낄 수 있습니다.",
+      B:"상황에 따라 필요하다고 보는 관점입니다.",
+      C:"사회 안전을 위한 불가피한 인식이라고 볼 수 있습니다."
+    },
+    female:{
+      A:"범죄 통계와 인식이 결합된 결과로 해석할 수 있습니다.",
+      B:"균형 잡힌 접근이 필요하다고 보는 관점입니다.",
+      C:"안전 확보 차원에서 정당하다고 보는 시각입니다."
+    },
+    none:{
+      A:"집단 일반화의 문제로 인식합니다.",
+      B:"중립적 태도입니다.",
+      C:"예방 목적의 인식이라고 봅니다."
+    }
+  }
+},
+{
+  text: "육아나 돌봄에서 남성의 역할은 과소평가되는 경우가 있다",
+  score:{A:2,B:1,C:0},
+  explain:{
+    male:{
+      A:"참여해도 기대 수준이 낮다고 느낄 수 있습니다.",
+      B:"점차 개선되고 있다고 보는 관점입니다.",
+      C:"차별을 크게 느끼지 않았을 수 있습니다."
+    },
+    female:{
+      A:"돌봄 역할의 성별 고정관념으로 해석합니다.",
+      B:"변화 중이라고 보는 관점입니다.",
+      C:"남성의 역할이 충분히 인정받고 있다고 볼 수 있습니다."
+    },
+    none:{
+      A:"돌봄 노동 인식의 문제로 봅니다.",
+      B:"중립적 인식입니다.",
+      C:"문제가 크지 않다고 봅니다."
+    }
+  }
+},
+{
+  text: "남성의 성적 기준은 상대적으로 느슨하게 적용된다고 여겨진다",
+  score:{A:2,B:1,C:0},
+  explain:{
+    male:{
+      A:"이중 기준에 대한 지적을 인식하는 경우입니다.",
+      B:"개인 경험 차이를 고려합니다.",
+      C:"기준 차이가 크지 않다고 느낄 수 있습니다."
+    },
+    female:{
+      A:"성별에 따른 성 규범 차이를 인식하는 관점입니다.",
+      B:"상황별 차이를 고려하는 시각입니다.",
+      C:"기준이 점차 평준화되고 있다고 봅니다."
+    },
+    none:{
+      A:"사회 규범의 잔재로 해석합니다.",
+      B:"중립적 태도입니다.",
+      C:"현재는 큰 차이가 없다고 봅니다."
+    }
+  }
+},
+{
+  text: "사회적 보호나 공감은 여성에게 더 우선 제공된다고 느껴질 때가 있다",
+  score:{A:2,B:1,C:0},
+  explain:{
+    male:{
+      A:"남성의 어려움이 가시화되기 어렵다고 느낄 수 있습니다.",
+      B:"사안별 차이를 고려하는 관점입니다.",
+      C:"필요에 따른 지원이라고 볼 수 있습니다."
+    },
+    female:{
+      A:"취약성 기준에 따른 보호로 해석합니다.",
+      B:"균형이 필요하다고 보는 관점입니다.",
+      C:"차별로 보지 않는 시각입니다."
+    },
+    none:{
+      A:"지원 정책의 방향성 문제로 인식합니다.",
+      B:"중립적 인식입니다.",
+      C:"보호 우선순위는 합리적이라고 봅니다."
+    }
+  }
+},
+{
+  text: "남성에 대한 차별은 사회적으로 잘 인식되지 않는 편이다",
+  score:{A:2,B:1,C:0},
+  explain:{
+    male:{
+      A:"문제 제기가 받아들여지지 않는 경험을 반영합니다.",
+      B:"상황에 따라 다르다고 보는 관점입니다.",
+      C:"차별로 보기 어렵다고 느낄 수 있습니다."
+    },
+    female:{
+      A:"차별 논의의 비대칭성을 인식하는 경우입니다.",
+      B:"논의의 복잡성을 고려하는 시각입니다.",
+      C:"차별 개념 적용이 어렵다고 봅니다."
+    },
+    none:{
+      A:"담론 구조의 문제로 인식합니다.",
+      B:"중립적 태도입니다.",
+      C:"차별이라는 표현이 과하다고 볼 수 있습니다."
+    }
+  }
+}
+];
+
+
+// ---------------- 교훈 문구 ----------------
+const lessons = [
+  "차별은 개인보다 구조에서 시작되는 경우가 많습니다.",
+  "서로 다른 조건을 이해하는 것이 공존의 출발점입니다.",
+  "고정관념은 생각보다 쉽게 만들어집니다.",
+  "질문을 던지는 태도 자체가 변화의 시작일 수 있습니다.",
+  "사회 문제는 단순한 답을 가지지 않습니다."
+];
+const hiddenLesson =
+  "우리가 불편함을 느꼈다면, 그 질문은 이미 의미 있었을지도 모릅니다.";
+
+// ---------------- 상태 변수 ----------------
+let index=0, totalScore=0, gender="", explanations=[];
+let lastResultHTML = ""; // ⭐ 결과 화면 저장용
+
+// ---------------- 설문 로직 ----------------
+function startSurvey(){
+  gender=document.getElementById("gender").value;
+  if(!gender) return alert("성별을 선택해주세요");
+  document.getElementById("start").classList.add("hidden");
+  document.getElementById("survey").classList.remove("hidden");
+  showQuestion();
+}
+
+function showQuestion(){
+  document.getElementById("question").innerText =
+    `Q${index+1}. ${questions[index].text}`;
+}
+
+function answer(choice){
+  const q=questions[index];
+  totalScore+=q.score[choice];
+  explanations.push(`<p><b>Q${index+1}</b><br>${q.explain[gender][choice]}</p>`);
+  index++;
+  index<questions.length ? showQuestion() : showResult();
+}
+
+// ---------------- 결과 ----------------
+function getLesson(){
+  return Math.random()<0.01
+    ? hiddenLesson
+    : lessons[Math.floor(Math.random()*lessons.length)];
+}
+
+function saveStatistics(type, score){
+  let stats=JSON.parse(localStorage.getItem("survey_stats"))||{
+    total:0, types:{}, scores:[]
+  };
+  stats.total++;
+  stats.types[type]=(stats.types[type]||0)+1;
+  stats.scores.push(score);
+  localStorage.setItem("survey_stats",JSON.stringify(stats));
+}
+
+function showResult(){
+  document.getElementById("survey").classList.add("hidden");
+  document.getElementById("result").classList.remove("hidden");
+
+  let type = totalScore>=16 ? "사회 구조 인식형"
+           : totalScore>=8  ? "중립·혼합 인식형"
+                            : "개인 책임 중심 인식형";
+
+  saveStatistics(type,totalScore);
+
+  const percent=Math.round((totalScore/24)*100);
+  const lesson=getLesson();
+
+  lastResultHTML = `
+  <div class="card">
+    <div class="badge">${type}</div>
+    <h2>${type}</h2>
+
+    <div class="score-bar">
+      <div class="score-fill" style="width:${percent}%"></div>
+    </div>
+    <p style="text-align:center;">총점 ${totalScore} / 24</p>
+
+    <div class="lesson">
+      <h3>설문을 마치며</h3>
+      <p>${lesson}</p>
+    </div>
+
+    <div style="text-align:center;">
+      <button onclick="shareResult('${type}')">결과 공유</button>
+      <button onclick="openStats()">전체 응답 통계</button>
+      <button onclick="openComments()">익명 의견 보기</button>
+    </div>
+
+    <div class="card">
+      <h3>익명 의견 남기기</h3>
+      <textarea id="commentText"
+        placeholder="자유롭게 의견을 남겨주세요 (익명)"></textarea>
+      <button onclick="submitComment()">의견 제출</button>
+    </div>
+
+    <details>
+      <summary>문항별 해설 보기</summary>
+      ${explanations.join("")}
+    </details>
+  </div>
+  `;
+
+  document.getElementById("result").innerHTML = lastResultHTML;
+}
+
+// ---------------- 부가 기능 ----------------
+function shareResult(type){
+  const url=location.href;
+  if(navigator.share){
+    navigator.share({title:"사회 인식 설문",text:`내 결과: ${type}`,url});
+  } else {
+    navigator.clipboard.writeText(url);
+    alert("링크가 복사되었습니다");
+  }
+}
+
+function openStats(){
+  const s=JSON.parse(localStorage.getItem("survey_stats"));
+  if(!s) return alert("통계 없음");
+
+  let html=`<div class="card">
+    <h2>전체 응답 통계</h2>
+    <p>총 ${s.total}명</p>
+    <ul>`;
+
+  for(let k in s.types){
+    html+=`<li>${k}: ${Math.round(s.types[k]/s.total*100)}%</li>`;
+  }
+
+  html+=`</ul>
+    <button onclick="restoreResult()">돌아가기</button>
+  </div>`;
+
+  document.getElementById("result").innerHTML = html;
+}
+
+function restoreResult(){
+  document.getElementById("result").innerHTML = lastResultHTML;
+}
+
+function submitComment(){
+  const t=document.getElementById("commentText").value.trim();
+  if(!t) return alert("내용을 입력해주세요");
+  let c=JSON.parse(localStorage.getItem("survey_comments"))||[];
+  c.push({text:t,time:new Date().toLocaleString()});
+  localStorage.setItem("survey_comments",JSON.stringify(c));
+  document.getElementById("commentText").value="";
+  alert("익명으로 저장되었습니다");
+}
+
+function openComments(){
+  const c=JSON.parse(localStorage.getItem("survey_comments"))||[];
+  if(!c.length) return alert("의견 없음");
+
+  let html=`<div class="card"><h2>익명 의견</h2>`;
+  c.slice(-20).reverse().forEach(x=>{
+    html+=`<p>${x.text}<br><small>${x.time}</small></p>`;
+  });
+  html+=`<button onclick="restoreResult()">돌아가기</button></div>`;
+
+  document.getElementById("result").innerHTML = html;
+}
+</script>
+
+</body>
+</html>
