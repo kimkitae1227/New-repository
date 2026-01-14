@@ -2,11 +2,21 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>사회 인식 설문</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사회 인식 설문 | 차별 인식 탐구</title>
+
+<meta name="description" content="
+본 설문은 성별, 외모, 직업, 결혼 인식 등
+사회적 인식의 경향을 탐구하기 위한 참고용 설문입니다.
+특정 집단을 비방하거나 혐오를 조장하지 않습니다.
+">
+
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+
 <style>
 body {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  max-width: 720px;
+  font-family: system-ui, sans-serif;
+  max-width: 760px;
   margin: 40px auto;
   padding: 0 16px;
   background: #f7f7f7;
@@ -14,7 +24,7 @@ body {
 h1,h2,h3 { text-align:center; }
 button {
   padding: 12px 20px;
-  margin: 8px;
+  margin: 6px;
   border: none;
   border-radius: 8px;
   background: #222;
@@ -22,20 +32,19 @@ button {
   cursor: pointer;
 }
 button:hover { background:#444; }
-button:disabled { background:#999; cursor:default; }
 select, textarea {
-  width: 100%;
-  padding: 10px;
-  border-radius: 6px;
-  margin-top: 8px;
+  width:100%;
+  padding:10px;
+  margin-top:8px;
+  border-radius:6px;
 }
 .hidden { display:none; }
 .card {
-  background: #fff;
-  border-radius: 16px;
-  padding: 24px;
-  margin-top: 24px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+  background:#fff;
+  border-radius:16px;
+  padding:24px;
+  margin-top:24px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.1);
 }
 .badge {
   display:inline-block;
@@ -43,7 +52,6 @@ select, textarea {
   border-radius:20px;
   background:#222;
   color:#fff;
-  font-size:14px;
 }
 .score-bar {
   background:#ddd;
@@ -52,22 +60,19 @@ select, textarea {
   overflow:hidden;
   margin:16px 0;
 }
-.score-fill {
-  height:100%;
-  background:#222;
-}
-.lesson {
-  margin-top:20px;
-  padding:16px;
-  background:#f1f1f1;
-  border-radius:12px;
-  text-align:center;
+.score-fill { height:100%; background:#222; }
+.notice {
+  font-size:14px;
+  background:#eee;
+  padding:14px;
+  border-radius:10px;
+  margin-bottom:20px;
 }
 footer {
   font-size:12px;
   color:#777;
   text-align:center;
-  margin-top:40px;
+  margin:40px 0;
 }
 </style>
 </head>
@@ -76,11 +81,13 @@ footer {
 
 <h1>사회 인식 설문</h1>
 
+<div class="notice">
+본 설문은 개인 경험 기반의 인식 탐구용 설문이며  
+특정 성별·집단을 평가하거나 혐오를 조장하지 않습니다.
+</div>
+
 <div id="start">
-  <p style="text-align:center;">
-    본 설문은 사회적 인식의 경향을 탐구하기 위한 참고용 설문입니다.
-  </p>
-  <p style="text-align:center;">성별을 선택해주세요</p>
+  <p style="text-align:center;">성별 선택 (응답 안 함 가능)</p>
   <select id="gender">
     <option value="">선택</option>
     <option value="male">남성</option>
@@ -104,11 +111,11 @@ footer {
 <div id="result" class="hidden"></div>
 
 <footer>
-  본 설문은 학습 및 인식 탐구 목적이며, 저장되는 데이터는 개인 기기 내에만 보관됩니다.
+본 설문 결과는 참고용이며 판단·차별의 근거로 사용될 수 없습니다.
 </footer>
 
 <script>
-// ---------------- 질문 데이터 ----------------
+/* ================= 질문 12개 ================= */
 const questions = [
 {
   text: "남성의 외모는 사회적 평가와 대우에 영향을 미친다",
@@ -364,168 +371,117 @@ const questions = [
 }
 ];
 
+/* ================= 상태 ================= */
+let index=0,totalScore=0,gender="",explanations=[];
+let lastResultHTML="";
 
-// ---------------- 교훈 문구 ----------------
-const lessons = [
-  "차별은 개인보다 구조에서 시작되는 경우가 많습니다.",
-  "서로 다른 조건을 이해하는 것이 공존의 출발점입니다.",
-  "고정관념은 생각보다 쉽게 만들어집니다.",
-  "질문을 던지는 태도 자체가 변화의 시작일 수 있습니다.",
-  "사회 문제는 단순한 답을 가지지 않습니다."
-];
-const hiddenLesson =
-  "우리가 불편함을 느꼈다면, 그 질문은 이미 의미 있었을지도 모릅니다.";
-
-// ---------------- 상태 변수 ----------------
-let index=0, totalScore=0, gender="", explanations=[];
-let lastResultHTML = ""; // ⭐ 결과 화면 저장용
-
-// ---------------- 설문 로직 ----------------
+/* ================= 설문 ================= */
 function startSurvey(){
-  gender=document.getElementById("gender").value;
-  if(!gender) return alert("성별을 선택해주세요");
-  document.getElementById("start").classList.add("hidden");
-  document.getElementById("survey").classList.remove("hidden");
-  showQuestion();
+ gender=document.getElementById("gender").value;
+ if(!gender) return alert("성별을 선택해주세요");
+ document.getElementById("start").classList.add("hidden");
+ document.getElementById("survey").classList.remove("hidden");
+ showQuestion();
 }
-
 function showQuestion(){
-  document.getElementById("question").innerText =
-    `Q${index+1}. ${questions[index].text}`;
+ document.getElementById("question").innerText =
+  `Q${index+1}. ${questions[index].text}`;
 }
-
 function answer(choice){
-  const q=questions[index];
-  totalScore+=q.score[choice];
-  explanations.push(`<p><b>Q${index+1}</b><br>${q.explain[gender][choice]}</p>`);
-  index++;
-  index<questions.length ? showQuestion() : showResult();
+ const q=questions[index];
+ totalScore+=q.score[choice];
+ explanations.push(`<p><b>Q${index+1}</b><br>${q.explain[gender][choice]}</p>`);
+ index++;
+ index<questions.length ? showQuestion() : showResult();
 }
 
-// ---------------- 결과 ----------------
-function getLesson(){
-  return Math.random()<0.01
-    ? hiddenLesson
-    : lessons[Math.floor(Math.random()*lessons.length)];
-}
+/* ================= 결과 ================= */
+const lessons=[
+"차별은 개인보다 구조에서 발생하는 경우가 많습니다.",
+"인식 차이를 이해하는 태도가 갈등을 줄입니다.",
+"질문을 던지는 행위 자체가 사회적 의미를 가집니다.",
+"사회 문제는 단순한 답을 가지지 않습니다.",
+"경험의 차이는 인식의 차이를 만듭니다."
+];
+const hiddenLesson="불편함을 느꼈다면, 그 질문은 이미 의미 있었을지도 모릅니다.";
 
-function saveStatistics(type, score){
-  let stats=JSON.parse(localStorage.getItem("survey_stats"))||{
-    total:0, types:{}, scores:[]
-  };
-  stats.total++;
-  stats.types[type]=(stats.types[type]||0)+1;
-  stats.scores.push(score);
-  localStorage.setItem("survey_stats",JSON.stringify(stats));
+function saveStats(type){
+ let s=JSON.parse(localStorage.getItem("stats"))||{total:0,types:{}};
+ s.total++; s.types[type]=(s.types[type]||0)+1;
+ localStorage.setItem("stats",JSON.stringify(s));
 }
 
 function showResult(){
-  document.getElementById("survey").classList.add("hidden");
-  document.getElementById("result").classList.remove("hidden");
+ document.getElementById("survey").classList.add("hidden");
+ document.getElementById("result").classList.remove("hidden");
 
-  let type = totalScore>=16 ? "사회 구조 인식형"
-           : totalScore>=8  ? "중립·혼합 인식형"
-                            : "개인 책임 중심 인식형";
+ let type= totalScore>=16?"사회 구조 인식형":
+           totalScore>=8 ?"중립·혼합 인식형":"개인 책임 중심 인식형";
 
-  saveStatistics(type,totalScore);
+ saveStats(type);
 
-  const percent=Math.round((totalScore/24)*100);
-  const lesson=getLesson();
+ let percent=Math.round((totalScore/24)*100);
+ let lesson=Math.random()<0.01?hiddenLesson:lessons[Math.floor(Math.random()*lessons.length)];
 
-  lastResultHTML = `
-  <div class="card">
-    <div class="badge">${type}</div>
-    <h2>${type}</h2>
+ lastResultHTML=`
+ <div class="card">
+  <div class="badge">${type}</div>
+  <h2>${type}</h2>
+  <div class="score-bar"><div class="score-fill" style="width:${percent}%"></div></div>
+  <p style="text-align:center;">총점 ${totalScore} / 24</p>
 
-    <div class="score-bar">
-      <div class="score-fill" style="width:${percent}%"></div>
-    </div>
-    <p style="text-align:center;">총점 ${totalScore} / 24</p>
+  <p style="text-align:center;"><b>${lesson}</b></p>
 
-    <div class="lesson">
-      <h3>설문을 마치며</h3>
-      <p>${lesson}</p>
-    </div>
-
-    <div style="text-align:center;">
-      <button onclick="shareResult('${type}')">결과 공유</button>
-      <button onclick="openStats()">전체 응답 통계</button>
-      <button onclick="openComments()">익명 의견 보기</button>
-    </div>
-
-    <div class="card">
-      <h3>익명 의견 남기기</h3>
-      <textarea id="commentText"
-        placeholder="자유롭게 의견을 남겨주세요 (익명)"></textarea>
-      <button onclick="submitComment()">의견 제출</button>
-    </div>
-
-    <details>
-      <summary>문항별 해설 보기</summary>
-      ${explanations.join("")}
-    </details>
+  <div style="text-align:center;">
+    <button onclick="shareResult('${type}')">결과 공유</button>
+    <button onclick="openStats()">전체 응답 통계</button>
+    <button onclick="openComments()">익명 의견 보기</button>
   </div>
-  `;
 
-  document.getElementById("result").innerHTML = lastResultHTML;
+  <div class="card">
+    <h3>익명 의견 남기기</h3>
+    <textarea id="comment"></textarea>
+    <button onclick="submitComment()">의견 제출</button>
+  </div>
+
+  <details>
+    <summary>문항별 해설 보기</summary>
+    ${explanations.join("")}
+  </details>
+ </div>`;
+ document.getElementById("result").innerHTML=lastResultHTML;
 }
 
-// ---------------- 부가 기능 ----------------
+/* ================= 부가기능 ================= */
 function shareResult(type){
-  const url=location.href;
-  if(navigator.share){
-    navigator.share({title:"사회 인식 설문",text:`내 결과: ${type}`,url});
-  } else {
-    navigator.clipboard.writeText(url);
-    alert("링크가 복사되었습니다");
-  }
+ const text=`내 설문 결과: ${type}`;
+ navigator.share ? navigator.share({text}) :
+  navigator.clipboard.writeText(location.href)&&alert("링크 복사됨");
 }
 
 function openStats(){
-  const s=JSON.parse(localStorage.getItem("survey_stats"));
-  if(!s) return alert("통계 없음");
-
-  let html=`<div class="card">
-    <h2>전체 응답 통계</h2>
-    <p>총 ${s.total}명</p>
-    <ul>`;
-
-  for(let k in s.types){
-    html+=`<li>${k}: ${Math.round(s.types[k]/s.total*100)}%</li>`;
-  }
-
-  html+=`</ul>
-    <button onclick="restoreResult()">돌아가기</button>
-  </div>`;
-
-  document.getElementById("result").innerHTML = html;
+ let s=JSON.parse(localStorage.getItem("stats"));
+ let html=`<div class="card"><h2>전체 응답 통계</h2><p>총 ${s.total}명</p><ul>`;
+ for(let k in s.types){ html+=`<li>${k}: ${s.types[k]}</li>`; }
+ html+=`</ul><button onclick="restore()">돌아가기</button></div>`;
+ document.getElementById("result").innerHTML=html;
 }
-
-function restoreResult(){
-  document.getElementById("result").innerHTML = lastResultHTML;
-}
+function restore(){ document.getElementById("result").innerHTML=lastResultHTML; }
 
 function submitComment(){
-  const t=document.getElementById("commentText").value.trim();
-  if(!t) return alert("내용을 입력해주세요");
-  let c=JSON.parse(localStorage.getItem("survey_comments"))||[];
-  c.push({text:t,time:new Date().toLocaleString()});
-  localStorage.setItem("survey_comments",JSON.stringify(c));
-  document.getElementById("commentText").value="";
-  alert("익명으로 저장되었습니다");
+ let t=document.getElementById("comment").value.trim();
+ if(!t) return alert("내용을 입력하세요");
+ let c=JSON.parse(localStorage.getItem("comments"))||[];
+ c.push(t); localStorage.setItem("comments",JSON.stringify(c));
+ document.getElementById("comment").value="";
+ alert("익명으로 저장되었습니다");
 }
-
 function openComments(){
-  const c=JSON.parse(localStorage.getItem("survey_comments"))||[];
-  if(!c.length) return alert("의견 없음");
-
-  let html=`<div class="card"><h2>익명 의견</h2>`;
-  c.slice(-20).reverse().forEach(x=>{
-    html+=`<p>${x.text}<br><small>${x.time}</small></p>`;
-  });
-  html+=`<button onclick="restoreResult()">돌아가기</button></div>`;
-
-  document.getElementById("result").innerHTML = html;
+ let c=JSON.parse(localStorage.getItem("comments"))||[];
+ let html=`<div class="card"><h2>익명 의견</h2>`;
+ c.slice(-20).reverse().forEach(x=>html+=`<p>${x}</p>`);
+ html+=`<button onclick="restore()">돌아가기</button></div>`;
+ document.getElementById("result").innerHTML=html;
 }
 </script>
 
